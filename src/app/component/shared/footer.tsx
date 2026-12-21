@@ -92,7 +92,7 @@ const Footer = () => {
 
         {/* Copyright */}
         <div className="mt-12 border-t border-gray-800 pt-6 text-center text-sm text-gray-500">
-          © {new Date().getFullYear()} PixelMart. All rights reserved.
+         © 2026 PixelMart. All rights reserved.
         </div>
 
       </div>
