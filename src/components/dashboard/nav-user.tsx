@@ -2,7 +2,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-
 import { authClient } from "@/lib/auth-client";
 
 import {
@@ -20,8 +19,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Button } from "@/components/ui/button";
-
 import {
   ChevronsUpDown,
   LogOut,
@@ -37,7 +34,6 @@ interface NavUserProps {
 
 export default function NavUser({ role }: NavUserProps) {
   const router = useRouter();
-
   const { data: session, isPending } = authClient.useSession();
 
   const user = session?.user;
@@ -55,7 +51,6 @@ export default function NavUser({ role }: NavUserProps) {
   const handleSignOut = async () => {
     try {
       await authClient.signOut();
-
       router.push("/login");
       router.refresh();
     } catch (error) {
@@ -69,7 +64,6 @@ export default function NavUser({ role }: NavUserProps) {
         <Avatar className="h-9 w-9">
           <AvatarFallback>...</AvatarFallback>
         </Avatar>
-
         <span className="text-sm text-muted-foreground">
           Loading...
         </span>
@@ -79,58 +73,45 @@ export default function NavUser({ role }: NavUserProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <Button
-          variant="ghost"
-          className="flex h-auto w-full items-center justify-between gap-3 p-2"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar className="h-9 w-9">
-              <AvatarImage
-                src={user?.image || undefined}
-                alt={userName}
-              />
+      <DropdownMenuTrigger
+        className="flex h-auto w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar className="h-9 w-9">
+            <AvatarImage
+              src={user?.image || undefined}
+              alt={userName}
+            />
+            <AvatarFallback>{initials || "U"}</AvatarFallback>
+          </Avatar>
 
-              <AvatarFallback>
-                {initials || "U"}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="min-w-0 text-left">
-              <p className="truncate text-sm font-medium">
-                {userName}
-              </p>
-
-              <p className="truncate text-xs text-muted-foreground">
-                {userEmail}
-              </p>
-            </div>
+          <div className="min-w-0 text-left">
+            <p className="truncate text-sm font-medium">
+              {userName}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {userEmail}
+            </p>
           </div>
+        </div>
 
-          <ChevronsUpDown className="h-4 w-4 shrink-0" />
-        </Button>
+        <ChevronsUpDown className="h-4 w-4 shrink-0" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          My Account
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>My Account</DropdownMenuLabel>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={() =>
-            router.push(`/dashboard/${role}/settings`)
-          }
+          onClick={() => router.push(`/dashboard/${role}/settings`)}
         >
           <UserRound className="mr-2 h-4 w-4" />
           Profile
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() =>
-            router.push(`/dashboard/${role}/settings`)
-          }
+          onClick={() => router.push(`/dashboard/${role}/settings`)}
         >
           <Settings className="mr-2 h-4 w-4" />
           Account Settings

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type { ReactNode } from "react";
 
@@ -30,6 +30,7 @@ export default function DashboardShell({
         <header className="flex h-16 items-center justify-between border-b bg-white px-4">
           <div className="flex items-center gap-3">
             <SidebarTrigger />
+
             <h1 className="text-lg font-semibold">
               PixelMart Dashboard
             </h1>

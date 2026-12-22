@@ -1,4 +1,6 @@
 ﻿import { notFound } from "next/navigation";
+import AdminOverview from "@/components/dashboard/admin-overview";
+import SellerOverview from "@/components/dashboard/seller-overview";
 
 export const instant = false;
 
@@ -30,6 +32,10 @@ export default async function DashboardPage({
       <p className="mt-2 text-gray-600">
         Welcome to PixelMart.
       </p>
+
+      {role === "admin" && <AdminOverview />}
+
+      {role === "seller" && <SellerOverview />}
     </div>
   );
 }

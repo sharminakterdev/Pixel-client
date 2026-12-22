@@ -1,4 +1,6 @@
-﻿"use client";
+
+
+"use client";
 
 import { usePathname, useRouter } from "next/navigation";
 
@@ -42,14 +44,18 @@ export default function AppSidebar({ role }: AppSidebarProps) {
 
           <div className="group-data-[collapsible=icon]:hidden">
             <h2 className="text-lg font-bold">PixelMart</h2>
-            <p className="text-xs text-muted-foreground">{config.title}</p>
+            <p className="text-xs text-muted-foreground">
+              {config.title}
+            </p>
           </div>
         </button>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Dashboard Menu</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            Dashboard Menu
+          </SidebarGroupLabel>
 
           <SidebarMenu>
             {config.items.map((item) => {
