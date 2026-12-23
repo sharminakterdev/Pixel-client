@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { ShoppingBag, Search } from "lucide-react";
 
 type OrderItem = {
@@ -9,6 +9,7 @@ type OrderItem = {
   sellerId: string;
   name: string;
   price: number;
+  quantity?: number;
   thumbnail: string;
 };
 
@@ -22,19 +23,30 @@ type Order = {
   createdAt: string;
 };
 
-export default function SellerOrdersPage() {
+export default function OrdersPage() {
+  const params = useParams();
+  const role = params.role as string;
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchOrders = async () => {
+      setLoading(true);
+      setError("");
+
       try {
-        const response = await fetch(
-          "http://localhost:5000/api/orders/seller",
-          { credentials: "include" }
-        );
+        const endpoint =
+          role === "admin"
+            ? "http://localhost:5000/api/admin/orders"
+            : "http://localhost:5000/api/orders/seller";
+
+        const response = await fetch(endpoint, {
+          credentials: "include",
+        });
 
         const data = await response.json();
 
@@ -53,126 +65,162 @@ export default function SellerOrdersPage() {
     };
 
     fetchOrders();
-  }, []);
+  }, [role]);
 
-  const stats = useMemo(() => ({
+  const stats = {
     total: orders.length,
     pending: orders.filter((o) => o.orderStatus === "pending").length,
     completed: orders.filter((o) => o.orderStatus === "completed").length,
     revenue: orders
       .filter((o) => o.paymentStatus === "paid")
       .reduce((sum, o) => sum + o.totalAmount, 0),
-  }), [orders]);
+  };
 
   const filteredOrders = orders.filter((order) => {
-    const productNames = order.items
-      .map((item) => item.name)
-      .join(" ");
+    const productNames = order.items.map((item) => item.name).join(" ");
+    const keyword = search.toLowerCase().trim();
 
-    return (
-      order._id.toLowerCase().includes(search.toLowerCase()) ||
-      order.buyerId.toLowerCase().includes(search.toLowerCase()) ||
-      productNames.toLowerCase().includes(search.toLowerCase())
-    );
+    const matchesSearch =
+      order._id.toLowerCase().includes(keyword) ||
+      order.buyerId.toLowerCase().includes(keyword) ||
+      productNames.toLowerCase().includes(keyword);
+
+    const matchesStatus =
+      statusFilter === "all" || order.orderStatus === statusFilter;
+
+    return matchesSearch && matchesStatus;
   });
+
+  if (loading) {
+    return <p className="p-6">Loading orders...</p>;
+  }
+
+  if (error) {
+    return <p className="p-6 text-red-500">{error}</p>;
+  }
 
   return (
     <div className="space-y-6 p-4 md:p-6">
+      {/* Heading */}
       <div>
-        <h1 className="text-2xl font-bold">Orders</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage and track your product orders.
+        <h1 className="text-2xl font-bold">
+          {role === "admin" ? "Order Management" : "My Sales Orders"}
+        </h1>
+
+        <p className="text-sm text-muted-foreground">
+          {role === "admin"
+            ? "Manage all marketplace orders."
+            : "View orders for your products."}
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Statistics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { title: "Total Orders", value: stats.total },
-          { title: "Pending Orders", value: stats.pending },
-          { title: "Completed Orders", value: stats.completed },
-          { title: "Total Revenue", value: `৳${stats.revenue}` },
-        ].map((item) => (
-          <div key={item.title} className="rounded-xl border bg-card p-5">
-            <p className="text-sm text-muted-foreground">{item.title}</p>
-            <h2 className="mt-2 text-2xl font-bold">{item.value}</h2>
+          { label: "Total Orders", value: stats.total },
+          { label: "Pending Orders", value: stats.pending },
+          { label: "Completed Orders", value: stats.completed },
+          { label: "Paid Revenue", value: `$${stats.revenue.toFixed(2)}` },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-xl border bg-card p-5"
+          >
+            <p className="text-sm text-muted-foreground">{stat.label}</p>
+            <p className="mt-2 text-2xl font-bold">{stat.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-xl border bg-card p-5">
-        <div className="mb-5">
-          <h2 className="text-lg font-semibold">All Orders</h2>
-          <p className="text-sm text-muted-foreground">
-            Your customer orders from the database.
-          </p>
-        </div>
-
-        <div className="relative mb-5 max-w-sm">
+      {/* Search and Status Filter */}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+
           <input
+            type="text"
+            placeholder="Search orders..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search orders..."
-            className="w-full rounded-lg border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+            className="w-full rounded-lg border bg-background py-2 pl-10 pr-4 text-sm"
           />
         </div>
 
-        {loading ? (
-          <p className="py-12 text-center text-muted-foreground">
-            Loading orders...
-          </p>
-        ) : error ? (
-          <p className="py-12 text-center text-red-500">{error}</p>
-        ) : filteredOrders.length === 0 ? (
-          <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
-            <div className="mb-4 rounded-full bg-muted p-5">
-              <ShoppingBag className="h-10 w-10 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-semibold">No Orders Yet</h3>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              When a buyer purchases your product, the order will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[750px] text-left text-sm">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="p-3">Order ID</th>
-                  <th className="p-3">Products</th>
-                  <th className="p-3">Buyer ID</th>
-                  <th className="p-3">Amount</th>
-                  <th className="p-3">Payment</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredOrders.map((order) => (
-                  <tr key={order._id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">
-                      {order._id.slice(-8)}
-                    </td>
-                    <td className="p-3">
-                      {order.items.map((item) => item.name).join(", ")}
-                    </td>
-                    <td className="p-3">{order.buyerId}</td>
-                    <td className="p-3">৳{order.totalAmount}</td>
-                    <td className="p-3 capitalize">
-                      {order.paymentStatus}
-                    </td>
-                    <td className="p-3 capitalize">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-lg border bg-background px-4 py-2 text-sm"
+        >
+          <option value="all">All Orders</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      {/* Orders Table */}
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted">
+            <tr>
+              <th className="p-4">Order ID</th>
+              <th className="p-4">Buyer ID</th>
+              <th className="p-4">Products</th>
+              <th className="p-4">Amount</th>
+              <th className="p-4">Payment</th>
+              <th className="p-4">Order Status</th>
+              <th className="p-4">Date</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredOrders.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-10 text-center">
+                  <ShoppingBag className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+                  <p>No orders found.</p>
+                </td>
+              </tr>
+            ) : (
+              filteredOrders.map((order) => (
+                <tr key={order._id} className="border-t">
+                  <td className="p-4">{order._id}</td>
+                  <td className="p-4">{order.buyerId}</td>
+
+                  <td className="p-4">
+                    {order.items.map((item) => item.name).join(", ")}
+                  </td>
+
+                  <td className="p-4">
+                    ${order.totalAmount.toFixed(2)}
+                  </td>
+
+                  <td className="p-4 capitalize">
+                    {order.paymentStatus}
+                  </td>
+
+                  <td className="p-4">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs capitalize ${
+                        order.orderStatus === "completed"
+                          ? "bg-green-100 text-green-700"
+                          : order.orderStatus === "cancelled"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-yellow-100 text-yellow-700"
+                      }`}
+                    >
                       {order.orderStatus}
-                    </td>
-                    <td className="p-3">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    </span>
+                  </td>
+
+                  <td className="p-4">
+                    {new Date(order.createdAt).toLocaleDateString("en-GB")}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
