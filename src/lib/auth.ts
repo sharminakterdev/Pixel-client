@@ -25,6 +25,13 @@ export const auth = betterAuth({
         defaultValue: "buyer",
         input: false,
       },
+
+      status: {
+        type: ["active", "suspended"],
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
     },
   },
 });
