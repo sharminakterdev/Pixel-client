@@ -14,22 +14,24 @@ import {
   ClipboardList,
   Star,
   UserCircle,
+  UserCheck,
 } from "lucide-react";
 
 export type DashboardRole = "admin" | "seller" | "buyer";
 
 export const sidebarConfig = {
   admin: {
-    title: "Admin Panel",
-    items: [
-      { title: "Overview", url: "/dashboard/admin", icon: LayoutDashboard },
-      { title: "Products", url: "/dashboard/admin/products", icon: Package },
-      { title: "Users", url: "/dashboard/admin/users", icon: Users },
-      { title: "Orders", url: "/dashboard/admin/orders", icon: ShoppingBag },
-      { title: "Analytics", url: "/dashboard/admin/analytics", icon: ChartNoAxesCombined },
-      { title: "Settings", url: "/dashboard/admin/settings", icon: Settings },
-    ],
-  },
+  title: "Admin Panel",
+  items: [
+    { title: "Overview", url: "/dashboard/admin", icon: LayoutDashboard },
+    { title: "Users", url: "/dashboard/admin/users", icon: Users },
+    { title: "Seller Applications", url: "/dashboard/admin/sellers", icon: UserCheck },
+    { title: "Products", url: "/dashboard/admin/products", icon: Package },
+    { title: "Orders", url: "/dashboard/admin/orders", icon: ShoppingBag },
+    { title: "Payments", url: "/dashboard/admin/payments", icon: CreditCard },
+    { title: "Reviews", url: "/dashboard/admin/reviews", icon: Star },
+  ],
+},
 
   seller: {
     title: "Seller Panel",
@@ -42,7 +44,7 @@ export const sidebarConfig = {
       { title: "Earnings", url: "/dashboard/seller/earnings", icon: CreditCard },
       { title: "Reviews", url: "/dashboard/seller/reviews", icon: Star },
       { title: "Seller Profile", url: "/dashboard/seller/profile", icon: UserCircle },
-      { title: "Settings", url: "/dashboard/seller/settings", icon: Settings },
+     
     ],
   },
 
