@@ -12,7 +12,8 @@ import {
   MessageSquare,
   PlusCircle,
   ClipboardList,
-  ShieldCheck,
+  Star,
+  UserCircle,
 } from "lucide-react";
 
 export type DashboardRole = "admin" | "seller" | "buyer";
@@ -37,8 +38,10 @@ export const sidebarConfig = {
       { title: "My Products", url: "/dashboard/seller/products", icon: Package },
       { title: "Add Product", url: "/dashboard/seller/products/add", icon: PlusCircle },
       { title: "Orders", url: "/dashboard/seller/orders", icon: ClipboardList },
+      { title: "Sales", url: "/dashboard/seller/sales", icon: ShoppingBag },
       { title: "Earnings", url: "/dashboard/seller/earnings", icon: CreditCard },
-      { title: "Analytics", url: "/dashboard/seller/analytics", icon: ChartNoAxesCombined },
+      { title: "Reviews", url: "/dashboard/seller/reviews", icon: Star },
+      { title: "Seller Profile", url: "/dashboard/seller/profile", icon: UserCircle },
       { title: "Settings", url: "/dashboard/seller/settings", icon: Settings },
     ],
   },
@@ -55,3 +58,4 @@ export const sidebarConfig = {
     ],
   },
 };
+
