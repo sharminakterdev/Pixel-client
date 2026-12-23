@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,6 +11,8 @@ import {
   Clock,
   TrendingUp,
   ArrowUpRight,
+  Receipt,
+  Wallet,
 } from "lucide-react";
 
 interface AdminOverviewData {
@@ -18,6 +21,8 @@ interface AdminOverviewData {
   totalBuyers: number;
   totalProducts: number;
   pendingProducts: number;
+  totalOrders: number;
+  grossRevenue: number;
 }
 
 const AdminOverview = () => {
@@ -91,12 +96,26 @@ const AdminOverview = () => {
       icon: Clock,
       iconStyle: "bg-amber-50 text-amber-600",
     },
+    {
+      title: "Total Orders",
+      value: data?.totalOrders,
+      description: "Total platform orders",
+      icon: Receipt,
+      iconStyle: "bg-cyan-50 text-cyan-600",
+    },
+    {
+      title: "Gross Revenue",
+      value: data?.grossRevenue,
+      description: "Total revenue from paid orders",
+      icon: Wallet,
+      iconStyle: "bg-green-50 text-green-600",
+    },
   ];
 
   if (loading) {
     return (
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 5 }).map((_, index) => (
+        {Array.from({ length: 7 }).map((_, index) => (
           <div
             key={index}
             className="h-36 animate-pulse rounded-2xl border border-gray-100 bg-gray-100"
@@ -160,7 +179,9 @@ const AdminOverview = () => {
                 </p>
 
                 <h3 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
-                  {(item.value ?? 0).toLocaleString()}
+                  {item.title === "Gross Revenue"
+                    ? `৳${(item.value ?? 0).toLocaleString()}`
+                    : (item.value ?? 0).toLocaleString()}
                 </h3>
 
                 <p className="mt-2 text-xs text-gray-400">
