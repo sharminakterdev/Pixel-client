@@ -1,125 +1,208 @@
-
 "use client";
 
+import * as React from "react";
 import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 
 type Review = {
   _id: string;
   rating: number;
   comment: string;
-  createdAt: string;
   buyer: string;
+  createdAt: string;
+  isRemoved?: boolean;
+  moderationReason?: string;
   product: {
     _id: string;
     name: string;
   };
 };
 
-export default function SellerReviewsPage() {
+export default function ReviewsPage() {
+  const { role } = useParams<{ role: string }>();
+  const isAdmin = role === "admin";
+
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [products, setProducts] = useState<Review["product"][]>([]);
-  const [productId, setProductId] = useState("");
+  const [search, setSearch] = useState("");
   const [rating, setRating] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetch("http://localhost:5000/api/reviews/seller", {
-      credentials: "include",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) throw new Error(data.message);
-        setProducts(
-          data.reviews.reduce((list: Review["product"][], review: Review) => {
-            if (!list.some((p) => p._id === review.product._id)) {
-              list.push(review.product);
-            }
-            return list;
-          }, [])
-        );
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const fetchReviews = async () => {
+    try {
+      const endpoint = isAdmin
+        ? "http://localhost:5000/api/admin/reviews"
+        : "http://localhost:5000/api/reviews/seller";
+
+      const res = await fetch(endpoint, {
+        credentials: "include",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to fetch reviews");
+      }
+
+      setReviews(data.reviews || []);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (productId) params.set("productId", productId);
-    if (rating) params.set("rating", rating);
+    fetchReviews();
+  }, [role]);
 
-    setLoading(true);
+  const handleRemove = async (id: string) => {
+    const reason = window.prompt("Why are you removing this review?");
 
-    fetch(`http://localhost:5000/api/reviews/seller?${params}`, {
-      credentials: "include",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) throw new Error(data.message);
-        setReviews(data.reviews);
-        setError("");
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [productId, rating]);
+    if (!reason?.trim()) return;
+
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/admin/reviews/${id}/remove`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ reason }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message);
+
+      setReviews((prev) =>
+        prev.map((review) =>
+          review._id === id
+            ? { ...review, isRemoved: true, moderationReason: reason }
+            : review
+        )
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to remove review");
+    }
+  };
+
+  const filteredReviews = reviews.filter((review) => {
+    const keyword = search.toLowerCase();
+
+    return (
+      (review.product?.name || "").toLowerCase().includes(keyword) ||
+      review.buyer.toLowerCase().includes(keyword) ||
+      review.comment.toLowerCase().includes(keyword)
+    ) && (!rating || review.rating === Number(rating));
+  });
+
+  if (loading) return <p className="p-6">Loading reviews...</p>;
+  if (error) return <p className="p-6 text-red-500">{error}</p>;
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Customer Reviews</h1>
+    <div className="space-y-6 p-4 md:p-6">
+      <div>
+        <h1 className="text-2xl font-bold">
+          {isAdmin ? "Review Management" : "Customer Reviews"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {isAdmin ? "Manage customer reviews." : "View your product reviews."}
+        </p>
+      </div>
 
-      <div className="flex flex-wrap gap-3">
-        <select
-          value={productId}
-          onChange={(e) => setProductId(e.target.value)}
-          className="rounded-lg border p-2"
-        >
-          <option value="">All Products</option>
-          {products.map((product) => (
-            <option key={product._id} value={product._id}>
-              {product.name}
-            </option>
-          ))}
-        </select>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border p-5">
+          <p className="text-sm text-muted-foreground">Total Reviews</p>
+          <h2 className="text-2xl font-bold">
+            {reviews.length}
+          </h2>
+        </div>
+
+        <div className="rounded-xl border p-5">
+          <p className="text-sm text-muted-foreground">Average Rating</p>
+          <h2 className="text-2xl font-bold">
+            {reviews.length
+              ? (
+                  reviews.reduce((sum, r) => sum + r.rating, 0) /
+                  reviews.length
+                ).toFixed(1)
+              : "0.0"}{" "}
+            ★
+          </h2>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search reviews..."
+          className="flex-1 rounded-lg border bg-background p-2"
+        />
 
         <select
           value={rating}
           onChange={(e) => setRating(e.target.value)}
-          className="rounded-lg border p-2"
+          className="rounded-lg border bg-background p-2"
         >
           <option value="">All Ratings</option>
-          {[5, 4, 3, 2, 1].map((value) => (
-            <option key={value} value={value}>
-              {value} Stars
+          {[5, 4, 3, 2, 1].map((r) => (
+            <option key={r} value={r}>
+              {r} Stars
             </option>
           ))}
         </select>
       </div>
 
-      {loading ? (
-        <p>Loading reviews...</p>
-      ) : error ? (
-        <p className="text-red-500">{error}</p>
-      ) : reviews.length === 0 ? (
-        <p className="rounded-lg border p-8 text-center text-gray-500">
+      {filteredReviews.length === 0 ? (
+        <p className="rounded-lg border p-8 text-center">
           No reviews found.
         </p>
       ) : (
         <div className="space-y-4">
-          {reviews.map((review) => (
-            <div key={review._id} className="rounded-lg border p-5">
-              <h3 className="font-semibold">{review.product.name}</h3>
+          {filteredReviews.map((review) => (
+            <div key={review._id} className="rounded-xl border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-semibold">
+                  {review.product?.name || "Unknown Product"}
+                </h3>
+
+                {isAdmin && (
+                  <span className="text-xs text-muted-foreground">
+                    {review.isRemoved ? "Removed" : "Active"}
+                  </span>
+                )}
+              </div>
 
               <p className="my-2 text-yellow-500">
                 {"★".repeat(review.rating)}
                 {"☆".repeat(5 - review.rating)}
               </p>
 
-              <p className="text-gray-700">{review.comment}</p>
+              <p>{review.comment}</p>
 
-              <p className="mt-3 text-xs text-gray-500">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Buyer: {review.buyer} |{" "}
                 {new Date(review.createdAt).toLocaleDateString()}
               </p>
+
+              {review.isRemoved && (
+                <p className="mt-2 text-sm text-red-500">
+                  Reason: {review.moderationReason}
+                </p>
+              )}
+
+              {isAdmin && !review.isRemoved && (
+                <button
+                  onClick={() => handleRemove(review._id)}
+                  className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm text-white"
+                >
+                  Remove Review
+                </button>
+              )}
             </div>
           ))}
         </div>
