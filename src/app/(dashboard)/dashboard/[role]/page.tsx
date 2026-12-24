@@ -1,6 +1,7 @@
 ﻿import { notFound } from "next/navigation";
 import AdminOverview from "@/components/dashboard/admin-overview";
 import SellerOverview from "@/components/dashboard/seller-overview";
+import BuyerOverview from "@/components/dashboard/buyer-overview";
 
 export const instant = false;
 
@@ -36,6 +37,7 @@ export default async function DashboardPage({
       {role === "admin" && <AdminOverview />}
 
       {role === "seller" && <SellerOverview />}
+      {role === "buyer" && <BuyerOverview />}
     </div>
   );
 }

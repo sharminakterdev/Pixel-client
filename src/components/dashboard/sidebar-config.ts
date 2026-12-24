@@ -53,10 +53,9 @@ export const sidebarConfig = {
     items: [
       { title: "Overview", url: "/dashboard/buyer", icon: LayoutDashboard },
       { title: "My Purchases", url: "/dashboard/buyer/purchases", icon: ShoppingBag },
-      { title: "Downloads", url: "/dashboard/buyer/downloads", icon: Download },
       { title: "My Reviews", url: "/dashboard/buyer/reviews", icon: MessageSquare },
       { title: "Profile", url: "/dashboard/buyer/profile", icon: UserRound },
-      { title: "Settings", url: "/dashboard/buyer/settings", icon: Settings },
+    
     ],
   },
 };
