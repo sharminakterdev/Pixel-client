@@ -104,14 +104,14 @@ export default function NavUser({ role }: NavUserProps) {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={() => router.push(`/dashboard/${role}/settings`)}
+          onClick={() => router.push(`/dashboard/${role}/profile`)}
         >
           <UserRound className="mr-2 h-4 w-4" />
           Profile
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => router.push(`/dashboard/${role}/settings`)}
+          onClick={() => router.push(`/dashboard/${role}/profile`)}
         >
           <Settings className="mr-2 h-4 w-4" />
           Account Settings

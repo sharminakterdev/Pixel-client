@@ -1,8 +1,21 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
-import { Search, Users, RefreshCw, Ban, CheckCircle } from "lucide-react";
+import {
+  Search,
+  Users,
+  RefreshCw,
+  Ban,
+  CheckCircle,
+  Eye,
+  X,
+  Mail,
+  UserRound,
+  ShieldCheck,
+  CalendarDays,
+} from "lucide-react";
 
 interface User {
   _id: string;
@@ -10,6 +23,7 @@ interface User {
   email: string;
   role: "admin" | "seller" | "buyer";
   status?: "active" | "suspended";
+  createdAt?: string;
 }
 
 export default function UsersPage() {
@@ -18,6 +32,8 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+  const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
 
   const fetchUsers = async () => {
     try {
@@ -25,7 +41,7 @@ export default function UsersPage() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:5000/api/admin/users",
+        `${API_BASE_URL}/api/admin/users`,
         { credentials: "include" }
       );
 
@@ -44,7 +60,7 @@ export default function UsersPage() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    queueMicrotask(fetchUsers);
   }, []);
 
   const updateUserStatus = async (
@@ -56,7 +72,7 @@ export default function UsersPage() {
       setError("");
 
       const response = await fetch(
-        `http://localhost:5000/api/admin/users/${userId}/status`,
+        `${API_BASE_URL}/api/admin/users/${userId}/status`,
         {
           method: "PATCH",
           credentials: "include",
@@ -82,6 +98,33 @@ export default function UsersPage() {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setUpdatingUserId(null);
+    }
+  };
+
+  const updateUserRole = async (
+    userId: string,
+    role: "admin" | "seller" | "buyer"
+  ) => {
+    try {
+      setUpdatingRoleId(userId);
+      setError("");
+      const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/role`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to update user role");
+      }
+      setUsers((previous) =>
+        previous.map((user) => user._id === userId ? { ...user, role } : user)
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setUpdatingRoleId(null);
     }
   };
 
@@ -188,6 +231,7 @@ export default function UsersPage() {
                   <th className="px-5 py-4 font-semibold">Email</th>
                   <th className="px-5 py-4 font-semibold">Role</th>
                   <th className="px-5 py-4 font-semibold">Account Status</th>
+                  <th className="px-5 py-4 font-semibold">Registration Date</th>
                   <th className="px-5 py-4 font-semibold">Action</th>
                 </tr>
               </thead>
@@ -208,9 +252,20 @@ export default function UsersPage() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium capitalize text-blue-700">
-                          {user.role}
-                        </span>
+                        <select
+                          aria-label={`Change role for ${user.name}`}
+                          value={user.role}
+                          disabled={updatingRoleId === user._id}
+                          onChange={(event) => updateUserRole(
+                            user._id,
+                            event.target.value as User["role"]
+                          )}
+                          className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs font-medium capitalize text-blue-700 disabled:opacity-50"
+                        >
+                          <option value="admin">Admin</option>
+                          <option value="seller">Seller</option>
+                          <option value="buyer">Buyer</option>
+                        </select>
                       </td>
 
                       <td className="px-5 py-4">
@@ -225,7 +280,22 @@ export default function UsersPage() {
                         </span>
                       </td>
 
+                      <td className="px-5 py-4 text-gray-600">
+                        {user.createdAt
+                          ? new Date(user.createdAt).toLocaleDateString()
+                          : "—"}
+                      </td>
+
                       <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setViewingUser(user)}
+                          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-orange-300 hover:text-orange-600"
+                        >
+                          <Eye size={15} />
+                          View
+                        </button>
+
                         <button
                           onClick={() =>
                             updateUserStatus(
@@ -254,6 +324,7 @@ export default function UsersPage() {
                             </>
                           )}
                         </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -263,6 +334,115 @@ export default function UsersPage() {
           </div>
         )}
       </div>
+
+      {/* User details dialog */}
+      {viewingUser && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Details for ${viewingUser.name}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onClick={() => setViewingUser(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="text-lg font-bold text-gray-900">User details</h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setViewingUser(null)}
+                className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mt-5 flex items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-100 text-lg font-bold text-orange-700">
+                {viewingUser.name?.charAt(0).toUpperCase() || "?"}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-gray-900">
+                  {viewingUser.name}
+                </p>
+                <p className="truncate text-sm text-gray-500">
+                  {viewingUser.email}
+                </p>
+              </div>
+            </div>
+
+            <dl className="mt-5 divide-y divide-gray-100 text-sm">
+              <div className="flex items-center justify-between py-3">
+                <dt className="flex items-center gap-2 text-gray-500">
+                  <UserRound size={15} /> Role
+                </dt>
+                <dd className="font-medium capitalize text-gray-900">
+                  {viewingUser.role}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <dt className="flex items-center gap-2 text-gray-500">
+                  <ShieldCheck size={15} /> Account status
+                </dt>
+                <dd>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      viewingUser.status === "suspended"
+                        ? "bg-red-50 text-red-700"
+                        : "bg-green-50 text-green-700"
+                    }`}
+                  >
+                    {viewingUser.status === "suspended"
+                      ? "Suspended"
+                      : "Active"}
+                  </span>
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <dt className="flex items-center gap-2 text-gray-500">
+                  <CalendarDays size={15} /> Registered
+                </dt>
+                <dd className="font-medium text-gray-900">
+                  {viewingUser.createdAt
+                    ? new Date(viewingUser.createdAt).toLocaleDateString(
+                        "en-GB",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "—"}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <dt className="flex items-center gap-2 text-gray-500">
+                  <Mail size={15} /> User ID
+                </dt>
+                <dd className="font-mono text-xs text-gray-600">
+                  {viewingUser._id}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setViewingUser(null)}
+                className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

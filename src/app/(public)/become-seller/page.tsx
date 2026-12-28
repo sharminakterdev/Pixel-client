@@ -1,7 +1,19 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type ApplicationStatus = "pending" | "approved" | "rejected";
+
+type Application = {
+  _id: string;
+  storeName: string;
+  status: ApplicationStatus;
+  rejectionReason?: string;
+  createdAt: string;
+  reviewedAt?: string;
+};
 
 export default function BecomeSellerPage() {
   const [formData, setFormData] = useState({
@@ -13,6 +25,43 @@ export default function BecomeSellerPage() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error">(
+    "success"
+  );
+
+  const [application, setApplication] = useState<Application | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchStatus = async () => {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/seller-applications/mine`,
+          {
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) return;
+
+        const result = await response.json();
+        if (!controller.signal.aborted && result.success) {
+          setApplication(result.data ?? null);
+        }
+      } catch {
+        // Guest or network issue — the form stays usable.
+      } finally {
+        if (!controller.signal.aborted) setStatusLoading(false);
+      }
+    };
+
+    fetchStatus();
+
+    return () => controller.abort();
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -24,9 +73,10 @@ export default function BecomeSellerPage() {
     e.preventDefault();
     setLoading(true);
     setMessage("");
+    setMessageType("success");
 
     try {
-      const response = await fetch("http://localhost:5000/api/seller-applications", {
+      const response = await fetch(`${API_BASE_URL}/api/seller-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -37,15 +87,30 @@ export default function BecomeSellerPage() {
 
       if (!response.ok) throw new Error(data.message);
 
+      setMessageType("success");
       setMessage("Seller application submitted successfully!");
       setFormData({ storeName: "", description: "", category: "", reason: "" });
+      if (data.data) setApplication(data.data);
     } catch (error) {
+      setMessageType("error");
       setMessage(
         error instanceof Error ? error.message : "Something went wrong."
       );
     } finally {
       setLoading(false);
     }
+  };
+
+  const statusStyles: Record<ApplicationStatus, string> = {
+    pending: "border-amber-200 bg-amber-50 text-amber-700",
+    approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    rejected: "border-red-200 bg-red-50 text-red-700",
+  };
+
+  const statusLabels: Record<ApplicationStatus, string> = {
+    pending: "Pending review",
+    approved: "Approved",
+    rejected: "Rejected",
   };
 
   return (
@@ -57,6 +122,35 @@ export default function BecomeSellerPage() {
             Submit your application to start selling on PixelMart.
           </p>
         </div>
+
+        {!statusLoading && application && (
+          <div
+            role="status"
+            className={`mb-8 rounded-xl border p-5 text-left ${statusStyles[application.status]}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">
+                {application.storeName}
+              </p>
+              <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-bold uppercase tracking-wide">
+                {statusLabels[application.status]}
+              </span>
+            </div>
+            <p className="mt-2 text-sm">
+              {application.status === "pending" &&
+                "Your application is being reviewed by our team."}
+              {application.status === "approved" &&
+                "You are an approved seller. Open your dashboard to start listing products."}
+              {application.status === "rejected" &&
+                (application.rejectionReason ||
+                  "Your application was not approved this time.")}
+            </p>
+            <p className="mt-2 text-xs opacity-70">
+              Submitted{" "}
+              {new Date(application.createdAt).toLocaleDateString("en-BD")}
+            </p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -120,7 +214,12 @@ export default function BecomeSellerPage() {
           </div>
 
           {message && (
-            <p className="text-center text-sm font-medium text-green-600">
+            <p
+              role={messageType === "error" ? "alert" : "status"}
+              className={`text-center text-sm font-medium ${
+                messageType === "error" ? "text-red-600" : "text-green-600"
+              }`}
+            >
               {message}
             </p>
           )}

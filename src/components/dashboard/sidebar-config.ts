@@ -15,9 +15,14 @@ import {
   Star,
   UserCircle,
   UserCheck,
+  Tags,
 } from "lucide-react";
 
 export type DashboardRole = "admin" | "seller" | "buyer";
+
+export function isDashboardRole(role: unknown): role is DashboardRole {
+  return role === "admin" || role === "seller" || role === "buyer";
+}
 
 export const sidebarConfig = {
   admin: {
@@ -27,6 +32,7 @@ export const sidebarConfig = {
     { title: "Users", url: "/dashboard/admin/users", icon: Users },
     { title: "Seller Applications", url: "/dashboard/admin/sellers", icon: UserCheck },
     { title: "Products", url: "/dashboard/admin/products", icon: Package },
+    { title: "Categories", url: "/dashboard/admin/categories", icon: Tags },
     { title: "Orders", url: "/dashboard/admin/orders", icon: ShoppingBag },
     { title: "Payments", url: "/dashboard/admin/payments", icon: CreditCard },
     { title: "Reviews", url: "/dashboard/admin/reviews", icon: Star },

@@ -1,5 +1,8 @@
 
 import Link from "next/link";
+import Image from "next/image";
+import { API_BASE_URL } from "@/lib/api";
+import Reveal from "../shared/reveal";
 
 interface Seller {
   name: string;
@@ -10,9 +13,12 @@ interface Product {
   name: string;
   category: string;
   price: number;
+  discountPrice?: number | null;
+  effectivePrice?: number;
   thumbnail: string;
-  rating: number;
-  seller: Seller;
+  sellerProfile: Seller | null;
+  averageRating: number | null;
+  reviewCount: number;
 }
 
 interface FeaturedProductsResponse {
@@ -24,7 +30,7 @@ interface FeaturedProductsResponse {
 async function getFeaturedProducts(): Promise<Product[]> {
   try {
     const response = await fetch(
-      "http://localhost:5000/api/products/featured",
+      `${API_BASE_URL}/api/products/featured`,
       {
         cache: "no-store",
       }
@@ -74,7 +80,6 @@ const FeaturedProducts = async () => {
             Discover our handpicked digital products from talented creators.
           </p>
         </div>
-
         {hasError ? (
           <div className="rounded-xl bg-red-50 p-10 text-center">
             <p className="text-red-600">
@@ -103,16 +108,19 @@ const FeaturedProducts = async () => {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <div
-                key={product._id}
-                className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                <img
-                  src={product.thumbnail}
-                  alt={product.name}
-                  className="h-56 w-full object-cover"
-                />
+            {products.slice(0, 6).map((product, index) => (
+              <Reveal key={product._id} delay={index * 0.06}>
+              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                <div className="relative h-56 bg-gray-100">
+                  <Image
+                    src={product.thumbnail}
+                    alt={product.name}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover"
+                  />
+                </div>
 
                 <div className="p-5">
                   <p className="text-sm text-blue-600">
@@ -124,27 +132,38 @@ const FeaturedProducts = async () => {
                   </h3>
 
                   <p className="mt-2 text-sm text-gray-500">
-                    By {product.seller?.name || "Unknown Seller"}
+                    By {product.sellerProfile?.name || "Seller details unavailable"}
                   </p>
 
                   <div className="mt-4 flex items-center justify-between">
-                    <span className="font-bold text-gray-900">
-                      ${product.price}
-                    </span>
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <span className="font-bold text-gray-900">
+                        ৳{(product.effectivePrice ?? product.discountPrice ?? product.price).toLocaleString("en-BD")}
+                      </span>
+                      {(product.effectivePrice ?? product.discountPrice ?? product.price) < product.price && (
+                        <span className="text-sm text-gray-400 line-through">
+                          ৳{product.price.toLocaleString("en-BD")}
+                        </span>
+                      )}
+                    </div>
 
                     <span className="text-sm text-yellow-600">
-                      ⭐ {product.rating}
+                      {product.reviewCount > 0 &&
+                      product.averageRating !== null
+                        ? `★ ${product.averageRating.toFixed(1)}`
+                        : "No reviews yet"}
                     </span>
                   </div>
 
                   <Link
                     href={`/products/${product._id}`}
-                    className="mt-5 block rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-700"
+                    className="mt-5 block rounded-lg bg-orange-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-700"
                   >
                     View Details
                   </Link>
                 </div>
               </div>
+              </Reveal>
             ))}
           </div>
         )}

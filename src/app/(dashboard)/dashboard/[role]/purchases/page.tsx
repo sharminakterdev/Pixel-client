@@ -1,4 +1,5 @@
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -34,15 +35,12 @@ export default function BuyerPurchasesPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (role !== "buyer") {
-      setLoading(false);
-      return;
-    }
+    if (role !== "buyer") return;
 
     const fetchOrders = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/orders/buyer",
+          `${API_BASE_URL}/api/orders/buyer`,
           { credentials: "include" }
         );
 
@@ -60,7 +58,7 @@ export default function BuyerPurchasesPage() {
       }
     };
 
-    fetchOrders();
+    queueMicrotask(fetchOrders);
   }, [role]);
 
   const filteredOrders = orders.filter((order) => {

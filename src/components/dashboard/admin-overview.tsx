@@ -1,6 +1,7 @@
 
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +15,10 @@ import {
   Receipt,
   Wallet,
 } from "lucide-react";
+import AdminCharts, {
+  type CategoryPoint,
+  type MonthlyPoint,
+} from "./admin-charts";
 
 interface AdminOverviewData {
   totalUsers: number;
@@ -23,6 +28,9 @@ interface AdminOverviewData {
   pendingProducts: number;
   totalOrders: number;
   grossRevenue: number;
+  monthlyRevenue?: MonthlyPoint[];
+  monthlyRegistrations?: MonthlyPoint[];
+  categoryDistribution?: CategoryPoint[];
 }
 
 const AdminOverview = () => {
@@ -34,7 +42,7 @@ const AdminOverview = () => {
     const fetchOverview = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/admin/overview",
+          `${API_BASE_URL}/api/admin/overview`,
           {
             method: "GET",
             credentials: "include",
@@ -209,6 +217,12 @@ const AdminOverview = () => {
           </div>
         </div>
       </div>
+
+      <AdminCharts
+        monthlyRevenue={data?.monthlyRevenue ?? []}
+        monthlyRegistrations={data?.monthlyRegistrations ?? []}
+        categoryDistribution={data?.categoryDistribution ?? []}
+      />
     </div>
   );
 };

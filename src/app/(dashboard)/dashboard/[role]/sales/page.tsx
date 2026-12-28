@@ -1,5 +1,6 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 
@@ -27,7 +28,7 @@ export default function SalesPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/seller/sales", {
+    fetch(`${API_BASE_URL}/api/seller/sales`, {
       credentials: "include",
     })
       .then((res) => {

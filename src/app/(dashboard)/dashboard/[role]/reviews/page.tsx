@@ -1,6 +1,6 @@
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
-import * as React from "react";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
@@ -9,6 +9,7 @@ type Review = {
   rating: number;
   comment: string;
   buyer: string;
+  buyerProfile?: { name?: string; image?: string } | null;
   createdAt: string;
   isRemoved?: boolean;
   moderationReason?: string;
@@ -20,7 +21,9 @@ type Review = {
 
 export default function ReviewsPage() {
   const { role } = useParams<{ role: string }>();
+
   const isAdmin = role === "admin";
+  const isBuyer = role === "buyer";
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [search, setSearch] = useState("");
@@ -31,13 +34,12 @@ export default function ReviewsPage() {
   const fetchReviews = async () => {
     try {
       const endpoint = isAdmin
-        ? "http://localhost:5000/api/admin/reviews"
-        : "http://localhost:5000/api/reviews/seller";
+        ? `${API_BASE_URL}/api/admin/reviews`
+        : isBuyer
+          ? `${API_BASE_URL}/api/reviews/buyer`
+          : `${API_BASE_URL}/api/reviews/seller`;
 
-      const res = await fetch(endpoint, {
-        credentials: "include",
-      });
-
+      const res = await fetch(endpoint, { credentials: "include" });
       const data = await res.json();
 
       if (!res.ok || !data.success) {
@@ -54,17 +56,16 @@ export default function ReviewsPage() {
   };
 
   useEffect(() => {
-    fetchReviews();
+    queueMicrotask(fetchReviews);
   }, [role]);
 
   const handleRemove = async (id: string) => {
     const reason = window.prompt("Why are you removing this review?");
-
     if (!reason?.trim()) return;
 
     try {
       const res = await fetch(
-        `http://localhost:5000/api/admin/reviews/${id}/remove`,
+        `${API_BASE_URL}/api/admin/reviews/${id}/remove`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -74,7 +75,6 @@ export default function ReviewsPage() {
       );
 
       const data = await res.json();
-
       if (!res.ok) throw new Error(data.message);
 
       setReviews((prev) =>
@@ -106,31 +106,29 @@ export default function ReviewsPage() {
     <div className="space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold">
-          {isAdmin ? "Review Management" : "Customer Reviews"}
+          {isAdmin ? "Review Management" : isBuyer ? "My Reviews" : "Customer Reviews"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isAdmin ? "Manage customer reviews." : "View your product reviews."}
+          {isAdmin
+            ? "Manage customer reviews."
+            : isBuyer
+              ? "View your submitted reviews."
+              : "View reviews of your products."}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border p-5">
           <p className="text-sm text-muted-foreground">Total Reviews</p>
-          <h2 className="text-2xl font-bold">
-            {reviews.length}
-          </h2>
+          <h2 className="text-2xl font-bold">{reviews.length}</h2>
         </div>
 
         <div className="rounded-xl border p-5">
           <p className="text-sm text-muted-foreground">Average Rating</p>
           <h2 className="text-2xl font-bold">
             {reviews.length
-              ? (
-                  reviews.reduce((sum, r) => sum + r.rating, 0) /
-                  reviews.length
-                ).toFixed(1)
-              : "0.0"}{" "}
-            ★
+              ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+              : "0.0"} ★
           </h2>
         </div>
       </div>
@@ -150,17 +148,13 @@ export default function ReviewsPage() {
         >
           <option value="">All Ratings</option>
           {[5, 4, 3, 2, 1].map((r) => (
-            <option key={r} value={r}>
-              {r} Stars
-            </option>
+            <option key={r} value={r}>{r} Stars</option>
           ))}
         </select>
       </div>
 
       {filteredReviews.length === 0 ? (
-        <p className="rounded-lg border p-8 text-center">
-          No reviews found.
-        </p>
+        <p className="rounded-lg border p-8 text-center">No reviews found.</p>
       ) : (
         <div className="space-y-4">
           {filteredReviews.map((review) => (
@@ -185,7 +179,9 @@ export default function ReviewsPage() {
               <p>{review.comment}</p>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                Buyer: {review.buyer} |{" "}
+                {isBuyer
+                  ? ""
+                  : `Reviewer: ${review.buyerProfile?.name || review.buyer} | `}
                 {new Date(review.createdAt).toLocaleDateString()}
               </p>
 

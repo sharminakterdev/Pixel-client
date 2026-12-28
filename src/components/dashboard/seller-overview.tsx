@@ -1,5 +1,6 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 
@@ -54,7 +55,7 @@ const SellerOverview = () => {
     const fetchOverview = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/seller/overview",
+          `${API_BASE_URL}/api/seller/overview`,
           {
             method: "GET",
             credentials: "include",

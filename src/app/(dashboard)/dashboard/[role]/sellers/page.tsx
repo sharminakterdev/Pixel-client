@@ -1,5 +1,6 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 
@@ -21,7 +22,7 @@ export default function SellerApplicationsPage() {
 
   const fetchApplications = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/admin/seller-applications", {
+      const res = await fetch(`${API_BASE_URL}/api/admin/seller-applications`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -43,7 +44,7 @@ export default function SellerApplicationsPage() {
 
     try {
       const res = await fetch(
-        `http://localhost:5000/api/admin/seller-applications/${id}/review`,
+        `${API_BASE_URL}/api/admin/seller-applications/${id}/review`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -63,7 +64,7 @@ export default function SellerApplicationsPage() {
   };
 
   useEffect(() => {
-    fetchApplications();
+    queueMicrotask(fetchApplications);
   }, []);
 
   if (loading) return <p className="p-6">Loading applications...</p>;

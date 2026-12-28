@@ -1,5 +1,6 @@
 
 "use client";
+import { API_BASE_URL } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -12,8 +13,10 @@ interface Product {
   price: number;
   category: string;
   thumbnail: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "archived";
   totalSales: number;
+  rejectionReason?: string;
+  sellerProfile?: { name?: string; email?: string } | null;
 }
 
 export default function ProductsPage() {
@@ -21,14 +24,14 @@ export default function ProductsPage() {
   const isAdmin = role === "admin";
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(role === "admin" || role === "seller");
   const [error, setError] = useState("");
 
   const fetchProducts = async () => {
     try {
       const url = isAdmin
-        ? "http://localhost:5000/api/admin/products/pending"
-        : "http://localhost:5000/api/products/my-products";
+        ? `${API_BASE_URL}/api/admin/products`
+        : `${API_BASE_URL}/api/products/my-products`;
 
       const res = await fetch(url, { credentials: "include" });
       const result = await res.json();
@@ -44,35 +47,66 @@ export default function ProductsPage() {
   };
 
   useEffect(() => {
-    if (role === "admin" || role === "seller") fetchProducts();
-    else setLoading(false);
+    if (role === "admin" || role === "seller") {
+      queueMicrotask(fetchProducts);
+    }
   }, [role]);
 
   const handleAction = async (id: string, action: string) => {
+    const reason =
+      isAdmin && action === "reject"
+        ? window.prompt("Why is this product being rejected?")
+        : "";
+    if (isAdmin && action === "reject" && !reason?.trim()) return;
     const confirmed = window.confirm(`Are you sure you want to ${action}?`);
     if (!confirmed) return;
 
     try {
       const url = isAdmin
-        ? `http://localhost:5000/api/admin/products/${id}/${action}`
-        : `http://localhost:5000/api/products/${id}`;
+        ? action === "delete"
+          ? `${API_BASE_URL}/api/admin/products/${id}`
+          : `${API_BASE_URL}/api/admin/products/${id}/${action}`
+        : `${API_BASE_URL}/api/products/${id}`;
 
       const res = await fetch(url, {
-        method: isAdmin ? "PATCH" : "DELETE",
+        method: isAdmin
+          ? action === "delete"
+            ? "DELETE"
+            : "PATCH"
+          : "DELETE",
         credentials: "include",
+        ...(isAdmin && action === "reject"
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reason }),
+            }
+          : {}),
       });
 
       const result = await res.json();
       if (!res.ok) throw new Error(result.message);
 
       if (isAdmin) {
-        setProducts((prev) =>
-          prev.map((p) =>
-            p._id === id
-              ? { ...p, status: action === "approve" ? "approved" : "rejected" }
-              : p
-          )
-        );
+        if (action === "delete") {
+          setProducts((previous) => previous.filter((product) => product._id !== id));
+        } else {
+          setProducts((previous) =>
+            previous.map((product) =>
+              product._id === id
+                ? {
+                    ...product,
+                    status:
+                      action === "approve"
+                        ? "approved"
+                        : action === "reject"
+                          ? "rejected"
+                          : "archived",
+                    rejectionReason: action === "reject" ? reason || "" : "",
+                  }
+                : product
+            )
+          );
+        }
       } else {
         setProducts((prev) => prev.filter((p) => p._id !== id));
       }
@@ -130,7 +164,7 @@ export default function ProductsPage() {
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="bg-gray-50">
               <tr>
-                {["Product", "Category", "Price", "Status", ...(!isAdmin ? ["Sales"] : []), "Actions"].map((h) => (
+                {["Product", ...(isAdmin ? ["Seller"] : []), "Category", "Price", "Status", ...(!isAdmin ? ["Sales"] : []), "Actions"].map((h) => (
                   <th key={h} className="p-4">{h}</th>
                 ))}
               </tr>
@@ -144,13 +178,26 @@ export default function ProductsPage() {
                       {p.name}
                     </div>
                   </td>
-                  <td className="p-4">{p.category}</td>
+                  {isAdmin && (
+                    <td className="p-4">
+                      <p className="font-medium">{p.sellerProfile?.name || "Unknown seller"}</p>
+                      <p className="text-xs text-gray-500">{p.sellerProfile?.email}</p>
+                    </td>
+                  )}
+                  <td className="p-4">
+                    {p.category}
+                    {!isAdmin && p.status === "rejected" && p.rejectionReason && (
+                      <p className="mt-1 max-w-xs text-xs text-red-700">
+                        Rejection reason: {p.rejectionReason}
+                      </p>
+                    )}
+                  </td>
                   <td className="p-4">৳{p.price.toLocaleString("en-BD")}</td>
                   <td className="p-4">
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       p.status === "approved"
                         ? "bg-green-100 text-green-700"
-                        : p.status === "rejected"
+                        :                         p.status === "rejected" || p.status === "archived"
                           ? "bg-red-100 text-red-700"
                           : "bg-amber-100 text-amber-700"
                     }`}>
@@ -164,9 +211,16 @@ export default function ProductsPage() {
                         <div className="flex gap-3">
                           <button onClick={() => handleAction(p._id, "approve")} className="text-green-600" title="Approve"><Check /></button>
                           <button onClick={() => handleAction(p._id, "reject")} className="text-red-600" title="Reject"><X /></button>
+                          <button onClick={() => handleAction(p._id, "archive")} className="text-gray-500" title="Archive">Archive</button>
                         </div>
                       ) : (
-                        <span className="text-gray-400">Reviewed</span>
+                        <div className="flex gap-3">
+                          <span className="text-gray-400">{p.status}</span>
+                          {p.status !== "archived" && (
+                            <button onClick={() => handleAction(p._id, "archive")} className="text-gray-500">Archive</button>
+                          )}
+                          <button onClick={() => handleAction(p._id, "delete")} className="text-red-600">Delete</button>
+                        </div>
                       )
                     ) : (
                       <div className="flex gap-3">

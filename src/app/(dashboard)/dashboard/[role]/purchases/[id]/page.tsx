@@ -1,8 +1,8 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Package } from "lucide-react";
+import { ArrowLeft, Download, Package } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api";
 
 interface OrderItem {
   productId: string;
@@ -30,17 +30,16 @@ export default function PurchaseDetailsPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+  const [downloadingProductId, setDownloadingProductId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (role !== "buyer") {
-      setLoading(false);
-      return;
-    }
+    if (role !== "buyer") return;
 
     const fetchOrder = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/orders/buyer",
+          `${API_BASE_URL}/api/orders/buyer`,
           { credentials: "include" }
         );
 
@@ -64,11 +63,49 @@ export default function PurchaseDetailsPage() {
       }
     };
 
-    fetchOrder();
+    queueMicrotask(fetchOrder);
   }, [role, id]);
 
   const formatAmount = (amount: number) =>
     `৳${amount.toLocaleString("en-BD", { minimumFractionDigits: 2 })}`;
+
+  const downloadProduct = async (productId: string) => {
+    if (!order) return;
+    setDownloadingProductId(productId);
+    setDownloadError("");
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/orders/${encodeURIComponent(order._id)}/download/${encodeURIComponent(productId)}`,
+        { credentials: "include" }
+      );
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || "Unable to download this product.");
+      }
+
+      const contentDisposition = response.headers.get("Content-Disposition") || "";
+      const encodedName = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      const filename = encodedName
+        ? decodeURIComponent(encodedName)
+        : "pixelmart-download";
+      const url = window.URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (downloadRequestError) {
+      setDownloadError(
+        downloadRequestError instanceof Error
+          ? downloadRequestError.message
+          : "Unable to download this product."
+      );
+    } finally {
+      setDownloadingProductId(null);
+    }
+  };
 
   if (role !== "buyer") return <p>Access denied.</p>;
   if (loading) return <p>Loading purchase details...</p>;
@@ -108,6 +145,11 @@ export default function PurchaseDetailsPage() {
 
       <div className="rounded-xl border bg-white p-5">
         <h2 className="mb-4 font-semibold">Purchased Products</h2>
+        {downloadError && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {downloadError}
+          </p>
+        )}
 
         <div className="space-y-4">
           {order.items.map((item, index) => (
@@ -126,6 +168,17 @@ export default function PurchaseDetailsPage() {
               </div>
 
               <p className="font-semibold">{formatAmount(item.price * (item.quantity || 1))}</p>
+              {order.paymentStatus === "paid" && (
+                <button
+                  type="button"
+                  onClick={() => downloadProduct(item.productId)}
+                  disabled={downloadingProductId === item.productId}
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Download size={16} />
+                  {downloadingProductId === item.productId ? "Preparing…" : "Download"}
+                </button>
+              )}
             </div>
           ))}
         </div>
