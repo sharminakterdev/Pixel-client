@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api";
 import ProductSearch from "../../component/shared/product-search";
+import AiProductRecommendations from "../../component/explore/ai-product-recommendations";
 
 interface Product {
   _id: string;
@@ -181,6 +182,9 @@ export default function ExploreProductsPage() {
             Discover high-quality digital products, templates and UI kits.
           </p>
         </div>
+
+        {/* AI Recommendation */}
+        <AiProductRecommendations />
 
         {/* Search and Filters */}
         <div className="mb-8 grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-3">
