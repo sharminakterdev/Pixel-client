@@ -16,8 +16,8 @@ export const auth = betterAuth({
 trustedOrigins: [
   "http://localhost:3000",
   "https://pixel-client-one.vercel.app",
+  "https://*.vercel.app",
 ],
-
   socialProviders:
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ? {
