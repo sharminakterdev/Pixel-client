@@ -13,6 +13,11 @@ export const auth = betterAuth({
     client: mongoClient,
   }),
 
+trustedOrigins: [
+  "http://localhost:3000",
+  "https://pixel-client-one.vercel.app",
+],
+
   socialProviders:
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ? {
@@ -55,7 +60,11 @@ export const auth = betterAuth({
 
       try {
         const imageUrl = new URL(image);
-        if (imageUrl.protocol !== "http:" && imageUrl.protocol !== "https:") {
+
+        if (
+          imageUrl.protocol !== "http:" &&
+          imageUrl.protocol !== "https:"
+        ) {
           throw new Error("Unsupported image URL protocol.");
         }
       } catch {
