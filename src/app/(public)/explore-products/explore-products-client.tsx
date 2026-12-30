@@ -171,7 +171,7 @@ export default function ExploreProductsPage() {
     <main className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-7xl">
 
-        <div className="mb-10">
+        <div className="mb-10 text-center">
           <p className="mb-2 text-sm font-semibold uppercase text-blue-600">
             Discover Digital Products
           </p>
@@ -352,19 +352,17 @@ export default function ExploreProductsPage() {
                         By {product.sellerProfile?.name || "Seller details unavailable"}
                       </p>
 
-                      <div className="flex min-h-5 items-center justify-between text-sm">
-                        {product.reviewCount > 0 &&
-                        product.averageRating !== null ? (
-                          <span className="font-medium text-amber-700">
-                            ★ {product.averageRating.toFixed(1)}{" "}
-                            <span className="font-normal text-gray-500">
-                              ({product.reviewCount})
+                      {product.reviewCount > 0 &&
+                        product.averageRating !== null && (
+                          <div className="flex min-h-5 items-center justify-between text-sm">
+                            <span className="font-medium text-amber-700">
+                              ★ {product.averageRating.toFixed(1)}{" "}
+                              <span className="font-normal text-gray-500">
+                                ({product.reviewCount})
+                              </span>
                             </span>
-                          </span>
-                        ) : (
-                          <span className="text-gray-500">No reviews yet</span>
+                          </div>
                         )}
-                      </div>
 
                       <div className="flex items-baseline justify-between gap-2 border-t pt-4">
                         <div className="flex flex-wrap items-baseline gap-x-2">

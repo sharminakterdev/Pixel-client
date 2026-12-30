@@ -1,7 +1,6 @@
 
 import FeaturedProducts from "../component/home/featured-products-section";
 import HeroSection from "../component/home/hero-section";
-import AiRecommendations from "../component/home/ai-recommendations";
 import CommunityHighlights from "../component/home/community-highlights";
 import ProductCollectionSection from "../component/home/product-collection-section";
 import WhyChooseSection from "../component/home/why-choose-section";
@@ -31,7 +30,6 @@ export default function HomePage() {
         accent="text-orange-600"
       />
       <HowItWorksSection />
-      <AiRecommendations />
     </>
   );
 }

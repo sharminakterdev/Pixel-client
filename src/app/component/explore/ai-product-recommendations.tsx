@@ -333,18 +333,16 @@ export default function AiProductRecommendations() {
                         </p>
                       )}
 
-                      <div className="flex min-h-5 items-center text-sm">
-                        {hasRating ? (
+                      {hasRating && (
+                        <div className="flex min-h-5 items-center text-sm">
                           <span className="font-medium text-amber-700">
                             ★ {product.averageRating!.toFixed(1)}{" "}
                             <span className="font-normal text-gray-500">
                               ({product.reviewCount})
                             </span>
                           </span>
-                        ) : (
-                          <span className="text-gray-500">No reviews yet</span>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       <div className="mt-auto flex items-baseline justify-between gap-2 border-t pt-4">
                         <div className="flex flex-wrap items-baseline gap-x-2">

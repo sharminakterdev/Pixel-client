@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api";
+import { getServerSession } from "@/lib/server-session";
 import ProductReviewForm from "@/app/component/product-review-form";
 import PurchaseActions from "@/app/component/product-purchase-actions";
 
@@ -71,6 +72,14 @@ export default async function ProductDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // Check authentication - redirect to login if not authenticated
+  const session = await getServerSession();
+  if (!session) {
+    const callbackURL = `/products/${id}`;
+    redirect(`/login?callbackURL=${encodeURIComponent(callbackURL)}`);
+  }
+
   let product: Product | null = null;
   let errorMessage = "";
 

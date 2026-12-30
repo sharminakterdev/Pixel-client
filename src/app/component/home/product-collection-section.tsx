@@ -159,12 +159,12 @@ const ProductCollectionSection = async ({
                         )}
                       </div>
 
-                      <span className="text-sm text-yellow-600">
-                        {product.reviewCount > 0 &&
-                        product.averageRating !== null
-                          ? `★ ${product.averageRating.toFixed(1)}`
-                          : "No reviews yet"}
-                      </span>
+                      {product.reviewCount > 0 &&
+                        product.averageRating !== null && (
+                          <span className="text-sm text-yellow-600">
+                            {`★ ${product.averageRating.toFixed(1)}`}
+                          </span>
+                        )}
                     </div>
 
                     <Link

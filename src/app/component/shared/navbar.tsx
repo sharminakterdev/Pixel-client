@@ -2,11 +2,13 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LayoutDashboard, LogOut, ShoppingBag } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
 const Navbar = () => {
+  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
   const user = session?.user;
@@ -14,6 +16,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     await authClient.signOut();
+    router.push("/");
   };
 
   const dashboardLink =

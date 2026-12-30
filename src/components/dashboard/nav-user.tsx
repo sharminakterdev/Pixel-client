@@ -51,7 +51,7 @@ export default function NavUser({ role }: NavUserProps) {
   const handleSignOut = async () => {
     try {
       await authClient.signOut();
-      router.push("/login");
+      router.push("/");
       router.refresh();
     } catch (error) {
       console.error("Sign out failed:", error);
