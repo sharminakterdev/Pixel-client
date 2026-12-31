@@ -30,9 +30,7 @@ export default async function DashboardPage({
         {title}
       </h1>
 
-      <p className="mt-2 text-gray-600">
-        Welcome to PixelMart.
-      </p>
+    
 
       {role === "admin" && <AdminOverview />}
 
